@@ -1,0 +1,44 @@
+name: Run Notebook with Data
+
+on:
+  workflow_dispatch:    # تشغليه بيدك من Actions
+  schedule:
+    - cron: "0 22 * * *"   # يتخدم كل ليلة 22:00 UTC
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          pip install notebook nbconvert gdown pandas
+
+      - name: Download data from Google Drive
+        run: |
+          python - << 'PY'
+          import gdown
+          # نزّل train.csv
+          gdown.download("https://drive.google.com/file/d/1qnGdQQtWAPYMG1r1w0uU0HDfldn__Drh/view?usp=drive_link",
+                         "train.csv", quiet=False, fuzzy=True)
+          # نزّل test.csv
+          gdown.download("https://drive.google.com/file/d/106BQ6ugGYehYauMc5otC76opqB93yS0i/view?usp=drive_link",
+                         "test.csv", quiet=False, fuzzy=True)
+          PY
+
+      - name: Run notebook
+        run: |
+          jupyter nbconvert --to notebook --execute notebook.ipynb --output output.ipynb
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: notebook-results
+          path: output.ipynb
